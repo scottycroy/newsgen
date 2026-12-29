@@ -1,0 +1,84 @@
+@page "/"
+@inject RssService RssService
+
+<PageTitle>NewsGen</PageTitle>
+
+<h1>NewsGen</h1>
+<p class="lead">Live global headlines from public RSS feeds</p>
+
+<div class="mb-3">
+    <button class="btn btn-primary" @onclick="LoadNews" disabled="@_loading">
+        @if (_loading)
+        {
+            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+        }
+        Refresh
+    </button>
+</div>
+
+@if (_error != null)
+{
+    <div class="alert alert-warning">@_error</div>
+}
+
+@if (_loading && !_items.Any())
+{
+    <p><em>Loading headlines…</em></p>
+}
+else if (!_items.Any())
+{
+    <p>No items loaded yet. Click Refresh.</p>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var item in _items)
+        {
+            <a href="@item.Link" target="_blank" rel="noopener noreferrer" class="list-group-item list-group-item-action">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">@item.Title</h5>
+                    <small class="text-muted">@item.Source</small>
+                </div>
+                @if (item.Published.HasValue)
+                {
+                    <small class="text-muted">@item.Published.Value.ToLocalTime().ToString("g")</small>
+                }
+                @if (!string.IsNullOrEmpty(item.Description))
+                {
+                    <p class="mb-1 mt-1 text-secondary">@item.Description</p>
+                }
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private List<NewsItem> _items = new();
+    private bool _loading;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadNews();
+    }
+
+    private async Task LoadNews()
+    {
+        _loading = true;
+        _error = null;
+        StateHasChanged();
+
+        try
+        {
+            _items = await RssService.GetAllNewsAsync();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Failed to load news: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}
